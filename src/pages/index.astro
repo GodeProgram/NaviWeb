@@ -1,0 +1,76 @@
+---
+import '@fontsource/berkshire-swash/latin-400.css';
+import '@fontsource/alegreya-sans/latin-400.css';
+import '@fontsource/alegreya-sans/latin-700.css';
+import '../styles/global.css';
+import { existsSync, readdirSync } from 'node:fs';
+import { join } from 'node:path';
+import Escena from '../components/Escena.astro';
+import { nombreWeb } from '../scripts/nombre-web.js';
+
+// La lista sale sola de lo que haya en public/musica (subcarpetas incluidas).
+const carpeta = join(process.cwd(), 'public', 'musica');
+const base = import.meta.env.BASE_URL.replace(/\/$/, '');
+const canciones = (existsSync(carpeta) ? (readdirSync(carpeta, { recursive: true }) as string[]) : [])
+  .map((ruta) => ruta.split('\\').join('/'))
+  .filter((ruta) => /\.(mp3|m4a|ogg|wav|flac)$/i.test(ruta) && !/(^|\/)\./.test(ruta))
+  .sort((a, b) => a.localeCompare(b, 'es', { numeric: true }))
+  .map((ruta) => {
+    const nombre = ruta.split('/').pop()!.replace(/\.[^.]+$/, '').replace(/_/g, ' ').replace(/^\d{1,3}\s*[.-]\s*/, '').trim();
+    const [primero, ...resto] = nombre.split(' - ');
+    return {
+      url: `${base}/musica/${encodeURI(nombreWeb(ruta))}`,
+      titulo: resto.length ? resto.join(' - ') : nombre,
+      artista: resto.length ? primero : '',
+    };
+  });
+const datos = JSON.stringify(canciones).replace(/</g, '\\u003c');
+---
+
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#122e2c" />
+    <title>Navidad junto a la chimenea</title>
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🎄</text></svg>" />
+  </head>
+  <body>
+    <Escena />
+
+    <main id="portada">
+      <h1>Feliz Navidad</h1>
+      <p id="cuenta"></p>
+      <button id="b-empezar" type="button">Encender la chimenea</button>
+      {canciones.length === 0 && <p class="aviso">Aún no hay música. Copia tus MP3 en <b>public/musica</b> y vuelve a arrancar la web.</p>}
+    </main>
+
+    <section id="panel" aria-label="Reproductor">
+      <div class="cancion" aria-live="polite">
+        <p id="titulo">{canciones.length ? '' : 'Aún no hay música'}</p>
+        <p id="artista">{canciones.length ? '' : 'Copia tus MP3 en public/musica'}</p>
+      </div>
+      <div class="barra"><div id="avance"></div></div>
+      <div class="mandos">
+        <button id="b-anterior" type="button" aria-label="Anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2.5v14H6zM19 5v14L9.5 12z" /></svg></button>
+        <button id="b-play" type="button" aria-label="Reproducir"><svg viewBox="0 0 24 24"><path class="i-play" d="M7 4.5v15L20 12z" /><path class="i-pausa" d="M6.5 5h4v14h-4zM13.5 5h4v14h-4z" /></svg></button>
+        <button id="b-siguiente" type="button" aria-label="Siguiente"><svg viewBox="0 0 24 24"><path d="M15.500 5H18v14h-2.500zM5 5v14l9.500-7z" /></svg></button>
+        <span class="sep"></span>
+        <button id="b-menos" type="button" aria-label="Bajar volumen"><svg viewBox="0 0 24 24"><path d="M5 10.800h14v2.400H5z" /></svg></button>
+        <span id="volumen" aria-label="Volumen"></span>
+        <button id="b-mas" type="button" aria-label="Subir volumen"><svg viewBox="0 0 24 24"><path d="M10.800 5h2.400v5.800H19v2.400h-5.800V19h-2.400v-5.800H5v-2.400h5.800z" /></svg></button>
+        <span class="sep"></span>
+        <button id="b-aleatorio" class="texto" type="button">Aleatorio</button>
+        <button id="b-lena" class="texto" type="button">Sonido de leña</button>
+        <button id="b-completa" class="texto" type="button">Pantalla completa</button>
+      </div>
+    </section>
+
+    <audio id="audio" preload="auto"></audio>
+    <script is:inline type="application/json" id="canciones" set:html={datos} />
+    <script>
+      import '../scripts/reproductor.js';
+    </script>
+  </body>
+</html>

@@ -1,0 +1,7 @@
+node_modules/
+dist/
+.astro/
+
+# La música es de cada uno: no se sube al repositorio
+public/musica/*
+!public/musica/LEEME.txt

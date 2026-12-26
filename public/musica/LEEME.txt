@@ -1,0 +1,4 @@
+Copia aqui tus canciones (.mp3). Tambien valen .m4a, .ogg, .wav y .flac, y puedes usar subcarpetas.
+
+Si el archivo se llama "Artista - Titulo.mp3", en pantalla saldran el titulo y el artista.
+Despues de anadir o quitar canciones, vuelve a ejecutar: npm start
